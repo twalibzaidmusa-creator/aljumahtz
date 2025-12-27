@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aljumah Payment Gateway</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 550px;
+            width: 100%;
+        }
+        h1 { 
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group { margin-bottom: 20px; }
+        label { 
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        input, select { 
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus { 
+            outline: none;
+            border-color: #667eea;
+        }
+        .payment-methods {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .method-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .method-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+        .method-btn:hover {
+            border-color: #667eea;
+        }
+        .networks-grid, .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .network-btn, .card-btn {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        .network-btn.active, .card-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+        .network-btn:hover, .card-btn:hover {
+            border-color: #667eea;
+        }
+        .network-info {
+            margin-top: 8px;
+            padding: 8px;
+            background: #f0f4ff;
+            border-left: 3px solid #667eea;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #555;
+        }
+        .hidden { display: none; }
+        button[type="submit"] { 
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button[type="submit"]:hover:not(:disabled) { 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        button[type="submit"]:disabled { 
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #result { 
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 6px;
+            min-height: 0;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #result.success { 
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+        #result.error { 
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+        #result.info { 
+            background: #d1ecf1;
+            border: 2px solid #17a2b8;
+            color: #0c5460;
+        }
+        .result-content { font-size: 14px; line-height: 1.6; }
+        .result-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .payment-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 16px;
+            background: #28a745;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .payment-link:hover {
+            background: #218838;
+        }
+        .reference-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            font-size: 12px;
+            color: #666;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💳 Aljumah Payments</h1>
+        <p class="subtitle">Fast, secure payment processing</p>
+        
+        <form id="paymentForm">
+            <!-- Payment Method Selection -->
+            <div class="form-group">
+                <label>Payment Method</label>
+                <div class="payment-methods">
+                    <button type="button" class="method-btn active" data-method="mobile_money">
+                        📱 Mobile Money
+                    </button>
+                    <button type="button" class="method-btn" data-method="card">
+                        💳 Card
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Money Networks -->
+            <div id="mobilemoneySection" class="form-group">
+                <label>Select Network</label>
+                <div class="networks-grid">
+                    <button type="button" class="network-btn active" data-network="MTN" data-country="Ghana" data-currency="GHS">
+                        📱 MTN<br><small>Ghana</small>
+                    </button>
+                    <button type="button" class="network-btn" data-network="VODAFONE" data-country="Ghana" data-currency="GHS">
+                        📱 Vodafone<br><small>Ghana</small>
+                    </button>
+                    <button type="button" class="network-btn" data-network="AIRTEL" data-country="Ghana" data-currency="GHS">
+                        📱 Airtel<br><small>Ghana</small>
+                    </button>
+                    <button type="button" class="network-btn" data-network="TIGO" data-country="Tanzania" data-currency="TZS">
+                        📱 Tigo<br><small>Tanzania</small>
+                    </button>
+                    <button type="button" class="network-btn" data-network="MPESA" data-country="Kenya" data-currency="KES">
+                        📱 M-Pesa<br><small>Kenya</small>
+                    </button>
+                    <button type="button" class="network-btn" data-network="HALOTEL" data-country="Tanzania" data-currency="TZS">
+                        📱 Halotel<br><small>Tanzania</small>
+                    </button>
+                </div>
+                <div class="network-info">
+                    <strong>Selected:</strong> <span id="networkDisplay">MTN (Ghana - GHS)</span>
+                </div>
+                <input type="hidden" id="selectedNetwork" value="MTN">
+                <input type="hidden" id="selectedCountry" value="Ghana">
+                <input type="hidden" id="selectedCurrency" value="GHS">
+            </div>
+
+            <!-- Card Type Selection -->
+            <div id="cardSection" class="form-group hidden">
+                <label>Card Type</label>
+                <div class="cards-grid">
+                    <button type="button" class="card-btn active" data-card="visa">💳 Visa</button>
+                    <button type="button" class="card-btn" data-card="mastercard">💳 Mastercard</button>
+                    <button type="button" class="card-btn" data-card="amex">💳 American Express</button>
+                    <button type="button" class="card-btn" data-card="verve">💳 Verve</button>
+                </div>
+                <input type="hidden" id="selectedCard" value="visa">
+            </div>
+
+            <!-- Amount -->
+            <div class="form-group">
+                <label for="amount">Amount (<span id="currencyDisplay">GHS</span>)</label>
+                <input type="number" id="amount" placeholder="e.g., 100" min="0.01" step="0.01" required>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="e.g., customer@example.com" required>
+            </div>
+
+            <!-- Name -->
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" placeholder="e.g., John Doe" required>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submitBtn">Create Payment Link</button>
+        </form>
+
+        <!-- Result Display -->
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let selectedMethod = 'mobile_money';
+        let selectedNetwork = 'MTN';
+        let selectedCountry = 'Ghana';
+        let selectedCurrency = 'GHS';
+        let selectedCard = 'visa';
+
+        // Payment method selection
+        document.querySelectorAll('.method-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedMethod = btn.dataset.method;
+                
+                // Toggle sections
+                document.getElementById('mobilemoneySection').classList.toggle('hidden', selectedMethod !== 'mobile_money');
+                document.getElementById('cardSection').classList.toggle('hidden', selectedMethod !== 'card');
+            });
+        });
+
+        // Mobile Money Network selection
+        document.querySelectorAll('.network-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.querySelectorAll('.network-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedNetwork = btn.dataset.network;
+                selectedCountry = btn.dataset.country;
+                selectedCurrency = btn.dataset.currency;
+                
+                document.getElementById('selectedNetwork').value = selectedNetwork;
+                document.getElementById('selectedCountry').value = selectedCountry;
+                document.getElementById('selectedCurrency').value = selectedCurrency;
+                document.getElementById('networkDisplay').textContent = `${selectedNetwork} (${selectedCountry} - ${selectedCurrency})`;
+                document.getElementById('currencyDisplay').textContent = selectedCurrency;
+            });
+        });
+
+        // Card Type selection
+        document.querySelectorAll('.card-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.querySelectorAll('.card-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedCard = btn.dataset.card;
+                document.getElementById('selectedCard').value = selectedCard;
+            });
+        });
+
+        // Form submission
+        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const amount = document.getElementById('amount').value;
+            const email = document.getElementById('email').value;
+            const name = document.getElementById('name').value;
+            const resultDiv = document.getElementById('result');
+            const submitBtn = document.getElementById('submitBtn');
+
+            // Validate
+            if (!amount || !email || !name) {
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = '<div class="result-icon">❌</div><div class="result-content">Please fill in all fields</div>';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            resultDiv.className = 'info';
+            resultDiv.innerHTML = '<div class="result-icon">⏳</div><div class="result-content">Creating payment link...</div>';
+
+            try {
+                const payload = { 
+                    amount, 
+                    email, 
+                    name, 
+                    paymentMethod: selectedMethod 
+                };
+
+                if (selectedMethod === 'mobile_money') {
+                    payload.network = selectedNetwork;
+                } else {
+                    payload.cardType = selectedCard;
+                }
+
+                console.log('Sending request:', payload);
+                
+                const response = await fetch('/payments/create-link', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                console.log('Response:', data);
+                
+                if (response.ok && data.link) {
+                    resultDiv.className = 'success';
+                    const linkDisplay = data.link.startsWith('Payment instruction:') 
+                        ? data.link 
+                        : `<a href="${data.link}" target="_blank" class="payment-link">Click Here to Pay</a>`;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result-icon">✅</div>
+                        <div class="result-content">
+                            Payment link created successfully!<br><br>
+                            ${linkDisplay}
+                        </div>
+                        <div class="reference-info">
+                            <strong>Reference:</strong> ${data.reference}<br>
+                            <strong>Amount:</strong> ${amount} ${data.currency}<br>
+                            <strong>Country:</strong> ${data.country || 'International'}<br>
+                            <strong>Method:</strong> ${data.paymentMethod === 'mobile_money' ? data.selectedOption : data.selectedOption.toUpperCase()}<br>
+                            <strong>Status:</strong> ${data.status}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.className = 'error';
+                    const details = data.details?.message || data.message || 'Unknown error';
+                    resultDiv.innerHTML = `
+                        <div class="result-icon">❌</div>
+                        <div class="result-content">
+                            <strong>Error:</strong> ${details}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = `
+                    <div class="result-icon">❌</div>
+                    <div class="result-content">
+                        <strong>Network Error:</strong> ${error.message}<br>
+                        Make sure the server is running on http://localhost:3000
+                    </div>
+                `;
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
